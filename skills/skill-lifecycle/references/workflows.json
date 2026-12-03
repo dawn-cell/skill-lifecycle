@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "note": "任务类型 → 业务流程阶段。kw 用于粗筛，最终判断靠 AI 语义理解，不要死抠关键词。",
+  "_template": {
+    "说明": "复制下面这段，改掉 key / label / hint / stages，就多了一种自定义流程。",
+    "示例": {
+      "mydomain": {
+        "label": "我的行业",
+        "hint": "一句话说明什么时候用",
+        "stages": [
+          { "key": "s1", "name": "第一步叫什么", "kw": ["命中这个词就算覆盖"] },
+          { "key": "s2", "name": "第二步叫什么", "kw": ["关键词"] }
+        ]
+      }
+    }
+  },
+  "workflows": {
+    "universal": {
+      "label": "通用（任何行业）",
+      "hint": "不确定用哪种流程、或不在这份清单里时用这个。五步涵盖绝大多数工作",
+      "match_skills": false,
+      "stages": [
+        { "key": "understand", "name": "摸清需求", "kw": ["需求", "目标", "要求", "brief", "plan", "prd"] },
+        { "key": "approach", "name": "找方案", "kw": ["方案", "调研", "参考", "research", "design", "brainstorm"] },
+        { "key": "produce", "name": "动手做", "kw": ["执行", "实现", "生成", "build", "write", "create", "generate"] },
+        { "key": "check", "name": "检查", "kw": ["检查", "测试", "review", "核对", "验证", "test"] },
+        { "key": "deliver", "name": "交付", "kw": ["交付", "发布", "导出", "deliver", "export", "publish"] }
+      ]
+    },
+    "web-app": {
+      "label": "完整 Web 应用",
+      "hint": "要做一个能上线的网站/系统，前后端都要",
+      "stages": [
+        { "key": "plan", "name": "需求与架构", "kw": ["需求", "架构", "plan", "prd", "brainstorm"] },
+        { "key": "ui", "name": "界面设计", "kw": ["ui", "ux", "界面", "视觉", "样式", "配色", "版式", "design system", "figma"] },
+        { "key": "frontend", "name": "前端实现", "kw": ["frontend", "react", "vue", "前端", "css", "tailwind"] },
+        { "key": "backend", "name": "后端与数据", "kw": ["backend", "api", "server", "database", "后端", "数据库", "云函数"] },
+        { "key": "test", "name": "测试", "kw": ["test", "qa", "测试", "用例", "e2e"] },
+        { "key": "deploy", "name": "部署上线", "kw": ["deploy", "ci", "docker", "部署", "发布", "上线"] }
+      ]
+    },
+    "mini-program": {
+      "label": "微信小程序",
+      "hint": "从原型到发布一条龙",
+      "stages": [
+        { "key": "plan", "name": "功能规划", "kw": ["需求", "规划", "原型", "plan"] },
+        { "key": "ui", "name": "界面设计", "kw": ["ui", "ux", "界面", "样式", "版式", "配色", "视觉"] },
+        { "key": "frontend", "name": "小程序前端", "kw": ["小程序", "miniprogram", "wechat", "wxml", "页面"] },
+        { "key": "backend", "name": "云函数与数据", "kw": ["cloud", "云开发", "云函数", "数据库", "serverless"] },
+        { "key": "test", "name": "测试", "kw": ["test", "测试", "自动化", "用例"] },
+        { "key": "deploy", "name": "提审发布", "kw": ["发布", "提审", "ci", "上传", "deploy"] }
+      ]
+    },
+    "doc": {
+      "label": "文档 / 报告写作",
+      "hint": "论文、方案、总结、调研报告",
+      "stages": [
+        { "key": "outline", "name": "大纲与素材", "kw": ["大纲", "调研", "research", "素材", "outline"] },
+        { "key": "draft", "name": "正文撰写", "kw": ["写作", "writing", "文案", "humanize", "润色"] },
+        { "key": "format", "name": "排版成文", "kw": ["docx", "word", "排版", "格式", "document"] },
+        { "key": "review", "name": "校对检查", "kw": ["校对", "review", "检查", "润色", "typo"] }
+      ]
+    },
+    "ppt": {
+      "label": "演示文稿 / PPT",
+      "hint": "汇报、路演、答辩",
+      "stages": [
+        { "key": "content", "name": "内容策划", "kw": ["内容", "大纲", "storyline", "策划", "叙事"] },
+        { "key": "visual", "name": "版式与视觉", "kw": ["ppt", "slide", "版式", "配色", "视觉", "模板"] },
+        { "key": "chart", "name": "图表与数据", "kw": ["chart", "图表", "数据可视化", "可视化"] },
+        { "key": "export", "name": "生成导出", "kw": ["pptx", "导出", "生成", "powerpoint"] }
+      ]
+    },
+    "data": {
+      "label": "数据分析",
+      "hint": "从原始数据到结论",
+      "stages": [
+        { "key": "collect", "name": "取数", "kw": ["sql", "爬虫", "抓取", "采集", "api"] },
+        { "key": "clean", "name": "清洗整理", "kw": ["清洗", "excel", "表格", "pandas", "sheet"] },
+        { "key": "analyze", "name": "分析计算", "kw": ["分析", "统计", "计算", "模型"] },
+        { "key": "visual", "name": "可视化", "kw": ["chart", "图表", "可视化", "dashboard"] },
+        { "key": "report", "name": "成文汇报", "kw": ["报告", "汇报", "总结", "docx"] }
+      ]
+    },
+    "autotest": {
+      "label": "自动化测试",
+      "hint": "Selenium / 接口 / 用例",
+      "stages": [
+        { "key": "design", "name": "用例设计", "kw": ["用例", "test-case", "testcase", "case design", "测试设计", "场景", "test case"] },
+        { "key": "script", "name": "脚本编写", "kw": ["selenium", "pytest", "playwright", "自动化", "脚本", "script"] },
+        { "key": "run", "name": "执行与调试", "kw": ["执行", "runner", "调试", "debug", "运行", "troubleshoot"] },
+        { "key": "report", "name": "报告产出", "kw": ["报告", "report", "reports", "evidence", "截图", "测试结果"] }
+      ]
+    },
+    "ai-app": {
+      "label": "AI 应用 / 智能体",
+      "hint": "接大模型做产品",
+      "stages": [
+        { "key": "plan", "name": "场景与架构", "kw": ["需求", "架构", "场景", "plan"] },
+        { "key": "model", "name": "模型接入", "kw": ["llm", "模型", "prompt", "openai", "大模型", "ai"] },
+        { "key": "backend", "name": "服务端", "kw": ["backend", "api", "云函数", "server", "数据库"] },
+        { "key": "frontend", "name": "界面", "kw": ["ui", "前端", "界面", "frontend"] },
+        { "key": "eval", "name": "效果评估", "kw": ["评估", "eval", "测试", "准确率", "benchmark"] }
+      ]
+    }
+  }
+}
