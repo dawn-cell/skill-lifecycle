@@ -168,11 +168,28 @@ npx skills add dawn-cell/skill-lifecycle
 
 ---
 
-## 仓库里还有什么
+## 一个核心 + 一个配件
 
-`skills/research-first/` 是配套技能：从零写代码前先搜 GitHub 有没有值得借鉴的实现，按许可证分级（MIT 可用 / GPL 只读思路 / 无许可排除）。
+仓库里有两个独立技能，**分开安装互不影响**：
 
-**可以不装**，与管家功能独立。
+| 技能 | 定位 | 装不装 |
+|---|---|---|
+| **skill-lifecycle** | 核心。管你所有 AI 工具里已装的技能 | **必装** |
+| **research-first** | 配件。从零动手前先查网上有没有现成方案，按许可证分级给出能不能抄的结论 | 可选 |
+
+**只要核心**：
+
+```bash
+npx skills add dawn-cell/skill-lifecycle --skill skill-lifecycle
+```
+
+**两个都要**（会问你装哪个，也可以全选）：
+
+```bash
+npx skills add dawn-cell/skill-lifecycle
+```
+
+research-first 单独跑也能用，不依赖管家。
 
 ---
 
