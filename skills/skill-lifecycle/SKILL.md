@@ -200,7 +200,8 @@ python scripts/workflow.py mini-program    # 阶段视角：哪步有、哪步�
 python scripts/workflow.py mini-program --matrix   # 技能视角：谁覆盖最多
 ```
 
-流程定义在 `references/workflows.json`，内置 7 种技术流程 + 1 种通用元流程 `universal`。
+流程定义在 `references/workflows.json`，内置 11 种：3 种通用工作方法（活动策划、课程培训、调研汇报）
++ 7 种技术流程 + 1 个兜底框架 `universal`。
 
 **没有匹配的流程怎么办**：财务、法务、人事、教学、运营这类任务，直接用 `universal`
 （摸清需求 → 找方案 → 动手做 → 检查 → 交付）。五步够用。
