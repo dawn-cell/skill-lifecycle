@@ -62,7 +62,6 @@
 [重复] ppt-maker 同时装在 claude-code 和 cursor
 [警告] contract-reader 描述只有 18 字，AI 很难判断何时该用
 [过期] 6 个超过 90 天没更新
-[过期] 8 个超过 90 天没更新
 ```
 
 ---
