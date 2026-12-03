@@ -27,6 +27,38 @@
         { "key": "deliver", "name": "交付", "kw": ["交付", "发布", "导出", "deliver", "export", "publish"] }
       ]
     },
+    "event": {
+      "label": "活动 / 项目策划",
+      "hint": "办一场活动、一次会议、一个推广项目",
+      "stages": [
+        { "key": "goal", "name": "目标与预算", "kw": ["目标", "预算", "需求", "brief"] },
+        { "key": "plan", "name": "方案与流程", "kw": ["方案", "流程", "策划", "plan", "议程"] },
+        { "key": "material", "name": "物料与宣传", "kw": ["物料", "海报", "宣传", "文案", "设计"] },
+        { "key": "execute", "name": "执行与跟进", "kw": ["执行", "推进", "跟进", "协调"] },
+        { "key": "review", "name": "复盘总结", "kw": ["复盘", "总结", "report", "回顾"] }
+      ]
+    },
+    "course": {
+      "label": "课程 / 培训",
+      "hint": "备课、做培训、写讲义",
+      "stages": [
+        { "key": "outline", "name": "大纲设计", "kw": ["大纲", "课程", "教学", "outline"] },
+        { "key": "content", "name": "内容准备", "kw": ["讲义", "教案", "内容", "素材"] },
+        { "key": "material", "name": "课件与练习", "kw": ["课件", "ppt", "slide", "练习", "习题"] },
+        { "key": "assess", "name": "评估与反馈", "kw": ["评估", "测验", "反馈", "打分"] }
+      ]
+    },
+    "research": {
+      "label": "调研 / 汇报",
+      "hint": "做行业调研、竞品分析、可行性研究",
+      "stages": [
+        { "key": "question", "name": "定题与框架", "kw": ["选题", "框架", "问题", "目标"] },
+        { "key": "collect", "name": "资料收集", "kw": ["调研", "收集", "检索", "research", "问卷"] },
+        { "key": "analyze", "name": "分析归纳", "kw": ["分析", "对比", "归纳", "统计"] },
+        { "key": "write", "name": "成文", "kw": ["报告", "文档", "docx", "撰写"] },
+        { "key": "present", "name": "汇报呈现", "kw": ["汇报", "演示", "ppt", "呈现"] }
+      ]
+    },
     "web-app": {
       "label": "完整 Web 应用",
       "hint": "要做一个能上线的网站/系统，前后端都要",

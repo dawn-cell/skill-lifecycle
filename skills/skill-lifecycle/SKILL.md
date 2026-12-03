@@ -3,7 +3,7 @@ name: skill-lifecycle
 description: >-
   Use at the start of any task, or when the user asks "what skills do I have",
   "is there a skill for this", or repeats a similar job again. Manages installed
-  agent skills across all AI coding tools: inventories them, recommends which to
+  agent skills across all your AI tools: inventories them, recommends which to
   use for the current task, fills gaps from the marketplace, archives stale ones,
   and backs up the whole set. Read-only and offline unless the user asks to search.
 description_zh: >-
