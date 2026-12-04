@@ -170,6 +170,9 @@ def scan(verbose=True, exact_size=False):
                 if k in prev:
                     info[k] = prev[k]
             info.setdefault("used", 0)
+            # 没继承到来源就明确标 none（"没有数据"），
+            # 不能让下游把 None 当成"用过"或"没用过"
+            info.setdefault("used_source", "none")
             # 目录既然扫到了，之前标记的缺失就该清掉
             info["missing"] = False
             info.pop("missing_since", None)

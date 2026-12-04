@@ -41,7 +41,9 @@ def hit(keyword, text):
 
 def score_skill(skill, stage):
     name = (skill.get("name") or "").lower()
-    desc = (skill.get("description") or "").lower()
+    # 中英两段描述都参与打分。只读英文的话，中文专有描述的技能会被误报成缺口。
+    desc = ((skill.get("description") or "") + " " +
+            (skill.get("description_zh") or "")).lower()
     score = 0
     for kw in stage.get("kw", []):
         if hit(kw, name):
@@ -112,6 +114,7 @@ def analyze(wf_key, state, workflows):
                 "name": s["name"],
                 "platform": s["platform"],
                 "used": s.get("used", 0),
+                "used_source": s.get("used_source"),
                 "covers": covers,
                 "cover_count": len(covers),
             })
@@ -176,7 +179,13 @@ def print_matrix(r):
         print("  本地没有任何技能能覆盖这个流程。")
         return
     for s in r["skills"][:10]:
-        tag = "" if s["used"] else " (没用过)"
+        # 只有真的有 hook 采集数据时，0 次才能说成"未使用"；否则是"不知道"
+        if s.get("used_source") == "hook":
+            tag = "" if s.get("used") else " (观察期内未使用)"
+        elif s.get("used_source") == "none":
+            tag = " (使用情况未知)"
+        else:
+            tag = ""
         print(f"  {s['name']}{tag}")
         print(f"     → {'、'.join(s['covers'])}")
     print("\n※ 一个技能覆盖越多阶段，越可能是'全能型'，优先考虑只推它一个。")

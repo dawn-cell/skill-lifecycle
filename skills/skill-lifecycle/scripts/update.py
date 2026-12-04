@@ -80,8 +80,11 @@ def check_local(stale_days):
         return
     for age, s in rows[:15]:
         tags = []
-        if s.get("used", 0) == 0:
-            tags.append("没用过")
+        # 只有 hook 采到过数据时，0 次才是"没用过"；否则是"不知道"
+        if s.get("used_source") == "hook" and not s.get("used"):
+            tags.append("观察期内未使用")
+        elif s.get("used_source") == "none":
+            tags.append("使用情况未知")
         if s.get("archived"):
             tags.append("已归档")
         tag = f"  [{'/'.join(tags)}]" if tags else ""
@@ -89,7 +92,8 @@ def check_local(stale_days):
     if len(rows) > 15:
         print(f"  …… 还有 {len(rows) - 15} 个")
 
-    print("\n  建议：很久没动又没用过的，可以考虑归档（manage.py archive）。")
+    print("\n  建议：很久没动、且确实没用过的，可以考虑归档（manage.py archive）。")
+    print("  注意：标「使用情况未知」的是没配采集 hook，不代表没被用过。")
 
 
 def main():

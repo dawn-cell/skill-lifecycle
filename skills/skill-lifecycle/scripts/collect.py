@@ -137,7 +137,7 @@ def main():
         print("还没有真实使用记录。")
         print(f"日志位置：{LOG}")
         print("\n原因通常是没配采集 hook。配置方法见 references/collect.md。")
-        print("在配好之前，used 只能靠 manage.py use 手动记，那不代表真实使用。")
+        print("在配好之前没有真实使用数据 —— 报告会显示「使用情况未知」。")
         return
 
     span = f"最近 {days} 天" if days else "全部记录"
