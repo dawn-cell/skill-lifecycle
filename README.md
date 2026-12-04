@@ -68,20 +68,22 @@
 
 ## 能力清单
 
-全部命令在 `skills/skill-lifecycle/scripts/` 下，纯 Python 标准库。
+全部命令在**技能目录下的 `scripts/`** 里，纯 Python 标准库。
 
 | 想干什么 | 命令 |
 |---|---|
 | 扫一遍家底 | `python scripts/discover.py` |
 | 按需求找技能 | `python scripts/search.py "写测试用例"` |
 | 体检报告 | `python scripts/report.py` |
-| 记账 | `python scripts/manage.py use <名字>` |
+| **汇总真实使用次数** | `python scripts/collect.py` |
 | 别再推这个 | `python scripts/manage.py snooze <名字>` |
 | 停用 / 启用 | `python scripts/manage.py disable/enable <名字>` |
 | 归档吃灰的 | `python scripts/manage.py archive <名字>` |
 | 查更新 | `python scripts/update.py` |
 | 备份 / 恢复 | `python scripts/backup.py export` / `import <zip>` |
 | 拆业务流程 | `python scripts/workflow.py <类型>` |
+
+**没有手动记账命令。** 使用次数只认 hook 采集到的真实调用 —— 手动记的数字和真实调用混在一起，"哪些在用"就变成假结论了。
 
 **换电脑**：旧机器 `export` → 拷 zip → 新机器 `import` → `discover.py` 补齐。
 
@@ -93,7 +95,7 @@
 npx skills add dawn-cell/skill-lifecycle
 ```
 
-或手动：把 `skills/skill-lifecycle/` 整个目录放进你工具的技能目录。
+或手动：把仓库里的 `skills/skill-lifecycle/`（zip 包里是 `skill-lifecycle/`）整个目录放进你工具的技能目录。
 
 | 工具 | 路径 |
 |---|---|
@@ -109,14 +111,16 @@ npx skills add dawn-cell/skill-lifecycle
 
 ## 第一次用会看到什么
 
-**装完不用配任何东西，不用填 API key，不用记命令。**
+**装完不用填 API key，不用记命令。**
 
 1. 正常跟 AI 说一句话，比如「帮我做个周报」
-2. 它扫一遍你所有 AI 工具的技能目录（44 个技能实测 **32 毫秒**，**只读本地，不联网**）
-3. 回你一句：「你有 N 个技能，其中 M 个装了两次，K 个从没用过」
+2. 它扫一遍你所有 AI 工具的技能目录（47 个技能实测 **37 毫秒**，**只读本地，不联网**）
+3. 回你一句：「你有 N 个技能，其中 M 组重复，K 个目录已经不见了」
 4. 然后就正常干活了
 
-之后每轮对话它都会自动判断该不该调用技能，**你不需要做任何事**。
+**关于「自动」的边界**：能不能每轮自动判断，取决于你用的宿主。Claude Code / WorkBuddy / CodeBuddy 支持自动加载；有些宿主需要你主动说一句「看看我的技能」。
+
+**关于「真实使用数据」**：这需要额外配一次采集 hook，目前只在 Claude Code / WorkBuddy / CodeBuddy 上有方案。**没配 hook 时，报告会写「使用情况未知」，不会把 0 次当成没用过。** 配置方法见 `references/collect.md`。
 
 ### 三种用法，按需要挑
 

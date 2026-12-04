@@ -47,7 +47,6 @@ author: dawn-cell
 | 按需求找技能 | `search.py "写测试用例"` |
 | 体检报告 | `report.py` |
 | **汇总真实使用** | `collect.py` |
-| 记一次使用（手动） | `manage.py use <名字>` |
 | 别再推 / 停用 / 归档 | `manage.py snooze\|disable\|archive <名字>` |
 | 拆业务流程 | `workflow.py <类型>` |
 | 备份 / 恢复 | `backup.py export` / `import <zip>` |
@@ -89,7 +88,8 @@ author: dawn-cell
    └─ 5. 直接做，什么都不说                   【沉默】
 ```
 
-**判断完别忘了**：任务做完后调用过哪个技能，跑一次 `collect.py` 或 `manage.py use` 记账。
+**判断完别忘了**：用户问"哪些在用"时，先跑 `collect.py` 把 hook 日志汇总进清单。
+没有 hook 日志就直说"没有真实使用数据"，不要拿 0 次当"没用过"。
 
 ---
 
@@ -153,7 +153,7 @@ author: dawn-cell
 ## 常见问题
 
 **Q: 扫描慢吗？**
-A: 44 个技能实测 32 毫秒，每次直接扫，不搞缓存。
+A: 47 个技能实测 37 毫秒，每次直接扫，不搞缓存。
 
 **Q: 每次都会跳出来说话吗？**
 A: 不会。本地有技能最多一行，没有时完全沉默。

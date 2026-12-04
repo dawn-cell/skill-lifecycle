@@ -4,13 +4,14 @@
 manage.py —— 技能状态管理：记账、屏蔽、启用/禁用、归档。
 
 用法：
-  python manage.py use <技能名>          记一次使用
   python manage.py snooze <技能名>       不再主动推荐（可撤销）
   python manage.py disable <技能名>      标记为停用
   python manage.py enable <技能名>       恢复启用
   python manage.py archive <技能名>      标记为归档（只打标记，不动文件）
-  python manage.py list [--filter=archived|disabled|snoozed|unused]
+  python manage.py list [--filter=archived|disabled|snoozed|unused|missing]
+  python manage.py <动作> <技能名> --path <完整路径>    精确指定某一个
 
+同名技能有多个时，用 --path 指定，不会一次改多份。
 只改 state.json 里的状态位，绝不移动或删除技能文件。
 """
 
@@ -21,9 +22,13 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _config import STATE_FILE  # noqa: E402
+from _config import STATE_FILE, norm_path  # noqa: E402
 
-ACTIONS = ("use", "snooze", "unsnooze", "disable", "enable", "archive", "unarchive")
+# 注意：这里没有 use / 记账命令。
+# 使用次数只认 hooks/usage-log.py 采到的真实调用，不提供手动记账。
+# 手动记的数字和真实调用混在一起，会让「哪些在用」重新变成假结论。
+
+ACTIONS = ("snooze", "unsnooze", "disable", "enable", "archive", "unarchive")
 
 
 def load_state():
@@ -39,17 +44,23 @@ def save_state(state):
     )
 
 
-def find(state, name, plat=None):
-    return [s for s in state.get("skills", [])
-            if s["name"] == name and (plat is None or s["platform"] == plat)]
+def find(state, name, plat=None, path=None):
+    """按名字找，可选按平台和完整路径收窄。"""
+    hits = []
+    for s in state.get("skills", []):
+        if name and s["name"] != name:
+            continue
+        if plat and s["platform"] != plat:
+            continue
+        if path and norm_path(s.get("path", "")) != norm_path(path):
+            continue
+        hits.append(s)
+    return hits
 
 
 def do_action(action, hits, today):
     for s in hits:
-        if action == "use":
-            s["used"] = s.get("used", 0) + 1
-            s["last_used"] = today
-        elif action == "snooze":
+        if action == "snooze":
             s["snoozed"] = True
         elif action == "unsnooze":
             s["snoozed"] = False
@@ -75,6 +86,8 @@ def print_list(state, flt):
         rows = [s for s in skills if s.get("snoozed")]
     elif flt == "unused":
         rows = [s for s in skills if not s.get("used")]
+    elif flt == "missing":
+        rows = [s for s in skills if s.get("missing")]
     else:
         rows = skills
 
@@ -120,39 +133,41 @@ def main():
         print(f"用法: python manage.py {action} <技能名> [--platform <平台>]")
         sys.exit(1)
 
-    name = args[0]
-    plat = None
+    name = args[0] if args else ""
+    plat, path = None, None
     if "--platform" in argv:
         i = argv.index("--platform")
         if i + 1 < len(argv):
             plat = argv[i + 1]
+    if "--path" in argv:
+        i = argv.index("--path")
+        if i + 1 < len(argv):
+            path = argv[i + 1]
     elif len(args) > 1:
         plat = args[1]
 
     state = load_state()
-    hits = find(state, name, plat)
+    hits = find(state, name, plat, path)
     if not hits:
         print(f"没找到技能：{name}" + (f"（平台 {plat}）" if plat else ""))
         sys.exit(1)
 
-    # 重名时别默默改多份，让用户明确指定平台
-    if len(hits) > 1 and plat is None:
-        plats = "、".join(h["platform"] for h in hits)
-        print(f"「{name}」装在 {len(hits)} 个平台：{plats}")
-        print(f"用 --platform 指定其中一个，例如：")
-        print(f"  python manage.py {action} {name} --platform {hits[0]['platform']}")
-        print("（一次全改多半不是你要的，所以停下来问）")
+    # 命中多条时列出来，让用户用 --path 精确指定，别默默改多份
+    if len(hits) > 1 and not path:
+        print(f"「{name}」匹配到 {len(hits)} 个，请用 --path 指定其中一个：")
+        for h in hits:
+            print(f"  [{h['platform']}] {h['path']}")
+        print(f"\n例如：python manage.py {action} {name} --path \"{hits[0]['path']}\"")
         sys.exit(1)
 
     do_action(action, hits, time.strftime("%Y-%m-%d"))
     save_state(state)
 
-    verb = {"use": "已记账", "snooze": "已屏蔽推荐", "unsnooze": "已恢复推荐",
+    verb = {"snooze": "已屏蔽推荐", "unsnooze": "已恢复推荐",
             "disable": "已停用", "enable": "已启用",
             "archive": "已标记归档", "unarchive": "已取消归档"}[action]
     for s in hits:
-        extra = f" 累计 {s['used']} 次" if action == "use" else ""
-        print(f"{verb}：{s['name']} ({s['platform']}){extra}")
+        print(f"{verb}：{s['name']} ({s['platform']})")
 
     if action == "archive":
         print("提示：只是打了标记，文件没动。要真删自己手动处理。")

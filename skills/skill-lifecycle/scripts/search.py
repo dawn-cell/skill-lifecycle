@@ -48,11 +48,11 @@ def tokenize(text):
 
 
 def build(quiet=False):
-    """从 state.json 重建索引。返回收录的技能数。"""
+    """从 state.json 重建索引。返回收录的技能数；清单不存在时返回 -1。"""
     if not STATE_FILE.exists():
         if not quiet:
             print("还没有技能清单，先运行 discover.py")
-        return 0
+        return -1
 
     state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     docs, df = [], {}
@@ -77,6 +77,7 @@ def build(quiet=False):
         docs.append({
             "name": s["name"],
             "platform": s["platform"],
+            "path": s.get("path", ""),
             "snoozed": bool(s.get("snoozed")),
             "desc": (s.get("description_zh") or s.get("description") or "")[:120],
             "len": len(toks),
@@ -144,6 +145,7 @@ def search(query, k=5, include_snoozed=False):
     scored.sort(key=lambda x: -x[0])
 
     # 同名技能可能装在多个平台，合并成一个结果，别占 Top-K 名额
+    # 同平台也可能有多个同名目录，用 paths 记录实际份数
     merged, order = {}, []
     for s, d in scored:
         key = d["name"]
@@ -151,12 +153,14 @@ def search(query, k=5, include_snoozed=False):
             merged[key] = {
                 "name": d["name"],
                 "platforms": [d["platform"]],
+                "paths": [d.get("path", "")],
                 "desc": d["desc"],
                 "score": round(s, 2),
             }
             order.append(key)
         else:
             merged[key]["platforms"].append(d["platform"])
+            merged[key]["paths"].append(d.get("path", ""))
             merged[key]["score"] = max(merged[key]["score"], round(s, 2))
 
     return [merged[x] for x in order[:k]], blocked
@@ -166,7 +170,8 @@ def main():
     argv = sys.argv[1:]
 
     if "--build" in argv:
-        build()
+        if build() < 0:
+            sys.exit(1)
         return
 
     q = [a for a in argv if not a.startswith("-") and not a.isdigit()]
@@ -200,8 +205,9 @@ def main():
 
     print(f"「{query}」匹配到 {len(results)} 个：\n")
     for i, r in enumerate(results, 1):
-        plats = "、".join(r["platforms"])
-        print(f"{i}. {r['name']}   [{plats}]   相关度 {r['score']}")
+        plats = "、".join(dict.fromkeys(r["platforms"]))
+        extra = f" ×{len(r['paths'])}" if len(r["paths"]) > 1 else ""
+        print(f"{i}. {r['name']}   [{plats}{extra}]   相关度 {r['score']}")
         if r["desc"]:
             print(f"   {r['desc']}")
     if blocked:

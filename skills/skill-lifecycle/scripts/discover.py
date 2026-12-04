@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _config import HOME, STATE_FILE, DESC_STORE_LIMIT  # noqa: E402
+from _config import HOME, STATE_FILE, DESC_STORE_LIMIT, norm_path  # noqa: E402
 
 # 各平台技能目录（跨平台，用 ~ 展开）
 PLATFORM_DIRS = {
@@ -42,8 +42,8 @@ PLATFORM_DIRS = {
 SKILL_FILES = ("SKILL.md", "skill.md", "Skill.md")
 
 # 重扫时要从旧清单里继承的字段。以后加新状态位，在这里补一行就行。
-PERSIST_FIELDS = ("used", "last_used", "snoozed", "disabled",
-                  "archived", "archived_at", "missing")
+PERSIST_FIELDS = ("used", "used_30d", "used_source", "last_used", "snoozed",
+                  "disabled", "archived", "archived_at")
 
 
 def parse_frontmatter(text):
@@ -134,13 +134,15 @@ def read_skill(skill_dir, exact_size=False):
 
 
 def load_old_state():
+    """按技能目录的完整路径做键。同名不同目录是两个独立记录。"""
     if not STATE_FILE.exists():
         return {}
     try:
         old = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-    return {(s.get("platform"), s.get("name")): s for s in old.get("skills", [])}
+    return {norm_path(s["path"]): s
+            for s in old.get("skills", []) if s.get("path")}
 
 
 def scan(verbose=True, exact_size=False):
@@ -163,29 +165,42 @@ def scan(verbose=True, exact_size=False):
             info["path"] = str(child)
 
             # 继承旧记录的全部状态位，别只捡几个
-            prev = old.get((plat, info["name"]), {})
+            prev = old.get(norm_path(child), {})
             for k in PERSIST_FIELDS:
                 if k in prev:
                     info[k] = prev[k]
             info.setdefault("used", 0)
+            # 目录既然扫到了，之前标记的缺失就该清掉
+            info["missing"] = False
+            info.pop("missing_since", None)
             skills.append(info)
             count += 1
         platforms[plat] = {"path": str(root), "count": count}
 
+    # 重名检测：同名但不同目录。区分「同平台重复」和「跨平台重复」
     by_name = {}
     for s in skills:
-        by_name.setdefault(s["name"], []).append(s["platform"])
-    dups = {n: ps for n, ps in by_name.items() if len(ps) > 1}
+        by_name.setdefault(s["name"], []).append(s)
+    dup_same, dup_cross = {}, {}
+    for n, items in by_name.items():
+        if len(items) < 2:
+            continue
+        plats = [i["platform"] for i in items]
+        if len(set(plats)) < len(plats):
+            dup_same[n] = [{"platform": i["platform"], "path": i["path"]}
+                           for i in items]
+        else:
+            dup_cross[n] = plats
 
     # 旧清单里有、这次没扫到的技能：保留记录并标记 missing，别静默丢弃
-    seen = {(s["platform"], s["name"]) for s in skills}
+    seen = {norm_path(s["path"]) for s in skills if s.get("path")}
     missing = []
     for key, prev in old.items():
         if key in seen:
             continue
-        rec = {k: prev.get(k) for k in
-               ("name", "platform", "path", "description", "description_zh",
-                "used", "last_used", "snoozed", "disabled", "archived")}
+        rec = {k: prev.get(k) for k in PERSIST_FIELDS}
+        for k in ("name", "platform", "path", "description", "description_zh"):
+            rec[k] = prev.get(k)
         rec["missing"] = True
         rec["missing_since"] = prev.get("missing_since") or time.strftime("%Y-%m-%d")
         skills.append(rec)
@@ -197,7 +212,7 @@ def scan(verbose=True, exact_size=False):
         "scan_ms": int((time.time() - t0) * 1000),
         "platforms": platforms,
         "total": len(skills),
-        "duplicates": dups,
+        "duplicates": {"same_platform": dup_same, "cross_platform": dup_cross},
         "skills": skills,
     }
 
@@ -219,10 +234,16 @@ def scan(verbose=True, exact_size=False):
               f"耗时 {state['scan_ms']} ms{index_note}")
         for plat, meta in platforms.items():
             print(f"  {plat:<15} {meta['count']:>3} 个   {meta['path']}")
-        if dups:
-            print(f"\n跨平台重复 {len(dups)} 组：")
-            for n, ps in dups.items():
+        if dup_cross:
+            print(f"\n跨平台重复 {len(dup_cross)} 组（同名装在不同工具里）：")
+            for n, ps in dup_cross.items():
                 print(f"  {n}  ->  {', '.join(ps)}")
+        if dup_same:
+            print(f"\n同平台重复 {len(dup_same)} 组（同一工具里同一个名字出现多次）：")
+            for n, items in dup_same.items():
+                print(f"  {n}")
+                for i in items:
+                    print(f"     {i['path']}")
         unused = [s for s in skills if s.get("used", 0) == 0]
         print(f"\n从没记录过使用的：{len(unused)} 个（首次扫描时全部为 0，属正常）")
         if missing:

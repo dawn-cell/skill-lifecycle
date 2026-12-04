@@ -3,8 +3,10 @@
 """
 report.py —— 读 state.json，输出人话版技能总账。
 
-诊断：重复安装、描述不合格（触发不了）、长期未动、只有英文没中文。
+诊断：目录缺失、重复安装、描述不合格、长期未动、只有英文没中文。
 不联网，只读本地清单。
+
+区分两个数：有效技能数（磁盘上真的在）和历史记录数（含已缺失的）。
 """
 
 import json
@@ -33,28 +35,44 @@ def days_since(date_str):
 
 def build_report(state):
     skills = state.get("skills", [])
+    present = [s for s in skills if not s.get("missing")]
+    gone = [s for s in skills if s.get("missing")]
     scanned = (state.get("scanned_at") or "")[:10]
     age = days_since(scanned)
+
+    dups = state.get("duplicates") or {}
+    if dups and "same_platform" not in dups:
+        # 兼容旧结构：以前 duplicates 直接是 {名字: [平台...]}
+        dups = {"cross_platform": dups, "same_platform": {}}
+
     report = {
-        "total": len(skills),
+        "total_records": len(skills),
+        "total_active": len(present),
+        "missing_count": len(gone),
         "scanned_at": scanned,
         "scan_age_days": age,
         "stale_scan": age is not None and age > 7,
         "platforms": state.get("platforms", {}),
-        "duplicates": state.get("duplicates", {}),
+        "dup_cross": dups.get("cross_platform", {}),
+        "dup_same": dups.get("same_platform", {}),
         "no_desc": [],
         "short_desc": [],
         "long_desc": [],
         "english_only": [],
         "stale": [],
         "hidden": [],
+        "missing": [],
     }
 
     for s in skills:
+        label = f"{s['name']} ({s['platform']})"
+        if s.get("missing"):
+            report["missing"].append(f"{label}   {s.get('path', '')}")
+            continue
+
         en = (s.get("description") or "").strip()
         zh = (s.get("description_zh") or "").strip()
-        longest = max(len(en), len(zh))       # 中英两段取长的那个判断
-        label = f"{s['name']} ({s['platform']})"
+        longest = max(len(en), len(zh))
 
         if not en and not zh:
             report["no_desc"].append(label)
@@ -63,7 +81,6 @@ def build_report(state):
         elif longest > MAX_DESC:
             report["long_desc"].append((label, longest))
 
-        # 只有英文没中文，才算"纯英文"；有中文就不该误报
         if en and not zh and not has_cjk(en):
             report["english_only"].append(label)
 
@@ -81,7 +98,12 @@ def build_report(state):
 
 def print_report(r):
     print("=" * 56)
-    print(f"  技能总账   共 {r['total']} 个，分布 {len(r['platforms'])} 个平台")
+    if r["missing_count"]:
+        print(f"  技能总账   有效 {r['total_active']} 个"
+              f"（另有 {r['missing_count']} 条已缺失的历史记录）")
+    else:
+        print(f"  技能总账   共 {r['total_active']} 个，"
+              f"分布 {len(r['platforms'])} 个平台")
     print("=" * 56)
 
     if r.get("stale_scan"):
@@ -93,11 +115,26 @@ def print_report(r):
     for plat, meta in r["platforms"].items():
         print(f"  {plat:<16} {meta['count']:>3} 个")
 
-    if r["duplicates"]:
-        print(f"\n[重复] {len(r['duplicates'])} 组，同一个技能装了好几处")
-        for name, plats in r["duplicates"].items():
+    if r["missing"]:
+        print(f"\n[缺失] {len(r['missing'])} 个技能目录不在了")
+        print("   记录保留着，但不参与检索和覆盖计算。放回目录后重扫会自动恢复")
+        for x in r["missing"][:8]:
+            print(f"   {x}")
+        if len(r["missing"]) > 8:
+            print(f"   …… 还有 {len(r['missing']) - 8} 个")
+
+    if r["dup_cross"]:
+        print(f"\n[重复-跨平台] {len(r['dup_cross'])} 组，同一个名字装在不同工具里")
+        for name, plats in r["dup_cross"].items():
             print(f"   {name}  ->  {', '.join(plats)}")
-        print("   建议：只留一处，其余删掉，否则改了这边那边不生效")
+
+    if r["dup_same"]:
+        print(f"\n[重复-同平台] {len(r['dup_same'])} 组，同一工具里有多个同名技能")
+        print("   通常是目录名不同但 SKILL.md 里的 name 一样")
+        for name, items in r["dup_same"].items():
+            print(f"   {name}")
+            for i in items:
+                print(f"      [{i['platform']}] {i['path']}")
 
     if r["no_desc"]:
         print(f"\n[致命] {len(r['no_desc'])} 个没有描述，AI 永远不会主动用它")
@@ -132,12 +169,13 @@ def print_report(r):
 
     print("\n" + "-" * 56)
     total_issue = (len(r["no_desc"]) + len(r["short_desc"]) + len(r["long_desc"])
-                   + len(r["duplicates"]) + len(r["english_only"])
-                   + len(r["stale"]))
+                   + len(r["dup_cross"]) + len(r["dup_same"])
+                   + len(r["english_only"]) + len(r["stale"])
+                   + len(r["missing"]))
     if total_issue == 0:
         print("  没有发现明显问题。")
     else:
-        print(f"  合计 {total_issue} 处，优先修「致命」和「重复」。")
+        print(f"  合计 {total_issue} 处，优先修「缺失」「致命」和「重复」。")
     print("=" * 56)
 
 

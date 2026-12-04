@@ -12,10 +12,13 @@ collect.py —— 把 usage.log 里的真实调用记录汇总进 state.json。
 数据来源是 hooks/usage-log.py 记录的真实调用。没配 hook 时日志是空的，
 此时会明确告诉你"没有真实数据"，而不是拿手动记账的数字冒充。
 
-state.json 里会写两个字段区分来源：
-  used         真实调用次数（来自 hook）
-  used_manual  手动记账次数（manage.py use）
-  used_source  "hook" / "manual" / "none"
+state.json 里会写这些字段：
+  used         全量真实调用次数（来自 hook）
+  used_Nd      最近 N 天的次数（--days 时写入，不覆盖 used）
+  used_source  "hook" / "none"
+
+没有手动记账 —— manage.py 里已经删掉 use 命令。
+手动记的数字和真实调用混在一起，会让「哪些在用」重新变成假结论。
 """
 
 import json
@@ -80,7 +83,12 @@ def summarize(hits):
     return rows
 
 
-def write_back(rows):
+def write_back(rows, days=None):
+    """把真实调用次数写回 state.json。
+
+    days 为 None 时写全量到 used；指定天数时写进 used_30d 之类的窗口字段，
+    绝不覆盖 used —— 否则「--days 30」一次就把长期统计冲掉了。
+    """
     if not STATE_FILE.exists():
         print("还没有技能清单，先运行 discover.py")
         return 0
@@ -93,8 +101,11 @@ def write_back(rows):
     for s in state.get("skills", []):
         r = by_name.get(s["name"])
         if r:
-            s["used"] = r["count"]
-            s["last_used"] = r["last"][:10]
+            if days:
+                s[f"used_{days}d"] = r["count"]
+            else:
+                s["used"] = r["count"]
+                s["last_used"] = r["last"][:10]
             s["used_source"] = "hook"
             updated += 1
         elif not s.get("used_source"):
@@ -140,8 +151,9 @@ def main():
     if "--report" in argv:
         return
 
-    n = write_back(rows)
-    print(f"\n已回写 state.json：{n} 个技能的使用次数来自真实记录")
+    n = write_back(rows, days)
+    scope = f"（写入 used_{days}d）" if days else "（写入 used）"
+    print(f"\n已回写 state.json：{n} 个技能的使用次数来自真实记录{scope}")
 
 
 if __name__ == "__main__":
