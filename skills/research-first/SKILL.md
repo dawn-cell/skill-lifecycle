@@ -11,6 +11,8 @@ description_zh: >-
   在动手写代码前先搜 GitHub 有没有可借鉴的现成实现，按许可证风险和活跃度分级后
   报告给用户。只借思路，不复制代码。
 license: MIT
+version: 0.2.1
+author: dawn-cell
 ---
 
 # 先查再写 (Research First)

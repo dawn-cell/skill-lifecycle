@@ -11,6 +11,8 @@ description_zh: >-
   已装的技能：清点清单、按任务推荐、记录真实调用、缺的从市场补、体检归档、备份迁移。
   默认只读本地、不联网，只有用户要求找新技能时才联网。
 license: MIT
+version: 0.2.1
+author: dawn-cell
 ---
 
 # 技能管家 (Skill Lifecycle)
