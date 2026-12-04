@@ -3,23 +3,20 @@
 """
 report.py —— 读 state.json，输出人话版技能总账。
 
-诊断四类问题：重复安装、描述不合格（触发不了）、长期未动、平台断层。
+诊断：重复安装、描述不合格（触发不了）、长期未动、只有英文没中文。
 不联网，只读本地清单。
 """
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
 
-STATE_FILE = (Path(os.environ.get("SKILL_LIFECYCLE_HOME")
-                   or (Path.home() / ".skill-lifecycle")) / "state.json")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _config import STATE_FILE, STALE_DAYS, DESC_TOO_LONG  # noqa: E402
 
-# 判定阈值
-MIN_DESC = 30       # 描述短于这个长度，AI 很难判断何时该用
-MAX_DESC = 600      # 描述过长会挤占上下文
-STALE_DAYS = 180    # 超过半年没动过，视为可疑
+MIN_DESC = 30        # 描述短于这个长度，AI 很难判断何时该用
+MAX_DESC = DESC_TOO_LONG   # 和存储上限配套，否则这个检查永远是死的
 
 
 def has_cjk(s):
@@ -50,23 +47,34 @@ def build_report(state):
         "long_desc": [],
         "english_only": [],
         "stale": [],
+        "hidden": [],
     }
 
     for s in skills:
-        d = (s.get("description") or "").strip()
+        en = (s.get("description") or "").strip()
+        zh = (s.get("description_zh") or "").strip()
+        longest = max(len(en), len(zh))       # 中英两段取长的那个判断
         label = f"{s['name']} ({s['platform']})"
-        if not d:
+
+        if not en and not zh:
             report["no_desc"].append(label)
-        elif len(d) < MIN_DESC:
-            report["short_desc"].append((label, len(d)))
-        elif len(d) > MAX_DESC:
-            report["long_desc"].append((label, len(d)))
-        if d and not has_cjk(d):
+        elif longest < MIN_DESC:
+            report["short_desc"].append((label, longest))
+        elif longest > MAX_DESC:
+            report["long_desc"].append((label, longest))
+
+        # 只有英文没中文，才算"纯英文"；有中文就不该误报
+        if en and not zh and not has_cjk(en):
             report["english_only"].append(label)
 
-        age = days_since(s.get("mtime", ""))
-        if age is not None and age > STALE_DAYS:
-            report["stale"].append((label, age))
+        if s.get("disabled"):
+            report["hidden"].append(f"{label} 停用")
+        elif s.get("archived"):
+            report["hidden"].append(f"{label} 归档")
+
+        d = days_since(s.get("mtime", ""))
+        if d is not None and d > STALE_DAYS:
+            report["stale"].append((label, d))
 
     return report
 
@@ -107,7 +115,15 @@ def print_report(r):
             print(f"   {x}  {n} 字")
 
     if r["english_only"]:
-        print(f"\n[提示] {len(r['english_only'])} 个只有英文描述（不影响使用，中文提问也能触发）")
+        print(f"\n[提示] {len(r['english_only'])} 个只有英文描述，没有中文版")
+        print("   不影响英文提问，中文提问命中率会低一些")
+        for x in r["english_only"][:8]:
+            print(f"   {x}")
+
+    if r["hidden"]:
+        print(f"\n[状态] {len(r['hidden'])} 个被停用或归档，不参与检索和推荐")
+        for x in r["hidden"][:8]:
+            print(f"   {x}")
 
     if r["stale"]:
         print(f"\n[可疑] {len(r['stale'])} 个超过 {STALE_DAYS} 天没动过，可能已经过时")
@@ -115,12 +131,13 @@ def print_report(r):
             print(f"   {x}  {d} 天")
 
     print("\n" + "-" * 56)
-    total_issue = (len(r["no_desc"]) + len(r["short_desc"])
-                   + len(r["long_desc"]) + len(r["duplicates"]))
+    total_issue = (len(r["no_desc"]) + len(r["short_desc"]) + len(r["long_desc"])
+                   + len(r["duplicates"]) + len(r["english_only"])
+                   + len(r["stale"]))
     if total_issue == 0:
         print("  没有发现明显问题。")
     else:
-        print(f"  合计 {total_issue} 处需要处理，优先修「致命」和「重复」。")
+        print(f"  合计 {total_issue} 处，优先修「致命」和「重复」。")
     print("=" * 56)
 
 

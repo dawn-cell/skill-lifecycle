@@ -20,8 +20,8 @@ import sys
 import time
 from pathlib import Path
 
-STATE_FILE = (Path(os.environ.get("SKILL_LIFECYCLE_HOME")
-                   or (Path.home() / ".skill-lifecycle")) / "state.json")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _config import STATE_FILE  # noqa: E402
 
 ACTIONS = ("use", "snooze", "unsnooze", "disable", "enable", "archive", "unarchive")
 
@@ -117,16 +117,31 @@ def main():
 
     args = [a for a in argv[1:] if not a.startswith("--")]
     if not args:
-        print(f"用法: python manage.py {action} <技能名> [平台名]")
+        print(f"用法: python manage.py {action} <技能名> [--platform <平台>]")
         sys.exit(1)
 
     name = args[0]
-    plat = args[1] if len(args) > 1 else None
+    plat = None
+    if "--platform" in argv:
+        i = argv.index("--platform")
+        if i + 1 < len(argv):
+            plat = argv[i + 1]
+    elif len(args) > 1:
+        plat = args[1]
 
     state = load_state()
     hits = find(state, name, plat)
     if not hits:
         print(f"没找到技能：{name}" + (f"（平台 {plat}）" if plat else ""))
+        sys.exit(1)
+
+    # 重名时别默默改多份，让用户明确指定平台
+    if len(hits) > 1 and plat is None:
+        plats = "、".join(h["platform"] for h in hits)
+        print(f"「{name}」装在 {len(hits)} 个平台：{plats}")
+        print(f"用 --platform 指定其中一个，例如：")
+        print(f"  python manage.py {action} {name} --platform {hits[0]['platform']}")
+        print("（一次全改多半不是你要的，所以停下来问）")
         sys.exit(1)
 
     do_action(action, hits, time.strftime("%Y-%m-%d"))

@@ -14,15 +14,15 @@ workflow.py —— 把任务拆成业务流程阶段，看本地技能能覆盖�
 """
 
 import json
-import os
 import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _config import STATE_FILE, is_active  # noqa: E402
+
 BASE = Path(__file__).resolve().parent.parent
 WF_FILE = BASE / "references" / "workflows.json"
-STATE_FILE = (Path(os.environ.get("SKILL_LIFECYCLE_HOME")
-                   or (Path.home() / ".skill-lifecycle")) / "state.json")
 
 MIN_SCORE = 3   # 名字命中算 3 分，描述命中算 1 分
 
@@ -53,7 +53,8 @@ def score_skill(skill, stage):
 
 def analyze(wf_key, state, workflows):
     wf = workflows["workflows"][wf_key]
-    skills = [s for s in state.get("skills", []) if not s.get("snoozed")]
+    # 停用和归档的技能不算覆盖，snoozed 仍算（只是不主动推荐）
+    skills = [s for s in state.get("skills", []) if is_active(s)]
 
     # 通用流程只给框架，不做技能匹配 —— 关键词太泛，必然误伤
     match_skills = wf.get("match_skills", True)

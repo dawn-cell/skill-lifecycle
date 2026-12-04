@@ -95,7 +95,8 @@ python scripts/search.py --build
 > 你有 24 个技能，分散在 2 个工具里，其中 1 个装了两次（ppt-maker）。
 > 想看去重和体检结果就说"看看我的技能"。
 
-**之后每次**按 `scanned_at` 决定要不要重扫：7 天内不重扫；超过 7 天重扫一次；用户说"刷新技能"立刻重扫。
+**之后每次**直接扫就行。扫描很快（44 个技能实测 32 毫秒），不需要缓存跳过逻辑。
+技能有增减时也靠重扫发现，不要相信旧清单。
 
 ---
 
@@ -332,6 +333,7 @@ python scripts/backup.py import <zip>
 |---|---|
 | Claude Code | `~/.claude/skills/` |
 | CodeBuddy / WorkBuddy | `~/.codebuddy/skills/`、`~/.workbuddy/skills/` |
+| DSH | `~/.dsh/skills/` |
 | Cursor | `~/.cursor/skills/` |
 | Codex | `~/.codex/skills/` |
 | Gemini CLI | `~/.gemini/skills/` |
@@ -356,7 +358,7 @@ python scripts/backup.py import <zip>
 ## 常见问题
 
 **Q: 扫描慢吗？**
-A: 几十个技能约 0.2 秒。7 天内不重扫，读缓存。
+A: 很快。44 个技能实测 32 毫秒，所以每次直接扫，不搞缓存跳过。
 
 **Q: 每次都会跳出来说话吗？**
 A: 不会。本地有技能最多一行，没有时完全沉默。只有要装东西才问。

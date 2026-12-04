@@ -102,6 +102,7 @@ npx skills add dawn-cell/skill-lifecycle
 | Cursor | `~/.cursor/skills/` |
 | Gemini CLI | `~/.gemini/skills/` |
 | CodeBuddy / WorkBuddy | `~/.codebuddy/skills/`、`~/.workbuddy/skills/` |
+| DSH | `~/.dsh/skills/` |
 | **多工具共用** | `~/.agents/skills/` ← 推荐 |
 
 ---
@@ -111,7 +112,7 @@ npx skills add dawn-cell/skill-lifecycle
 **装完不用配任何东西，不用填 API key，不用记命令。**
 
 1. 正常跟 AI 说一句话，比如「帮我做个周报」
-2. 它扫一遍你所有 AI 工具的技能目录（约 0.2 秒，**只读本地，不联网**）
+2. 它扫一遍你所有 AI 工具的技能目录（44 个技能实测 **32 毫秒**，**只读本地，不联网**）
 3. 回你一句：「你有 N 个技能，其中 M 个装了两次，K 个从没用过」
 4. 然后就正常干活了
 
